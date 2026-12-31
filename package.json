@@ -1,0 +1,8 @@
+{
+  "name": "icf-booth-portal",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "dev": "node tools/dev.js", "test": "node --test test/*.test.js" },
+  "dependencies": { "@vercel/functions": "^3.0.0", "firebase-admin": "^13.0.0", "nodemailer": "^7.0.0" }
+}

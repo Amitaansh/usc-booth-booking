@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="portal" content="live">
+<title>Booth selection, NUS ECE Internship &amp; Career Fair 2027</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<main id="stage" data-phase="cover">
+  <svg id="map" role="group" aria-label="Floor plan of the EA Atrium and Foyer. Choose a booth"></svg>
+
+  <header class="top" id="top">
+    <div class="head"><h1>Pick your booth</h1><p><b id="co"></b><span id="tier"></span><button class="link" data-out>Sign out</button></p></div>
+    <div class="key" id="key"></div>
+  </header>
+  <div class="zoom" id="zoom"><button data-z="1.5" aria-label="Zoom in">+</button><button data-z="0.667" aria-label="Zoom out">&minus;</button></div>
+
+  <section class="cover" id="cover"><div>
+    <em>Internship &amp; Career Fair 2027</em>
+    <h1 id="hi">Sign in to pick your booth</h1>
+    <form id="f1">
+      <label class="field" id="nameF"><span>Your name</span><input id="name" autocomplete="name" maxlength="80"></label>
+      <label class="field"><span id="emailL">Email on your registration form</span><input id="email" type="email" autocomplete="email" maxlength="160"></label>
+      <p class="err" id="e1" role="alert"></p>
+      <button class="banner" id="b1">Email me a code</button>
+      <p class="note" id="n1"></p>
+    </form>
+    <form id="f2" hidden>
+      <div class="field on"><span id="sent"></span>
+        <div class="code" id="code"><i></i><i></i><i></i><i></i><i></i><i></i><input id="otp" aria-label="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div></div>
+      <p class="err" id="e2" role="alert"></p>
+      <p class="pair"><button type="button" class="link" id="again">Send a new code</button><button type="button" class="link" id="back">Change email</button></p>
+      <p class="note" id="n2">It can take a minute to arrive. Check your junk folder too.</p>
+    </form>
+  </div></section>
+
+  <section class="card" id="card" aria-label="Selected booth" inert>
+    <div class="block"><em id="kind"></em><h2 id="cid"></h2><hr><dl id="facts"></dl></div>
+    <button class="banner hold" id="hold"><span id="holdt">Hold to confirm</span></button>
+    <div class="keep"><span>Held for you, <b id="clock">3:00</b></span><button class="link" id="other">Pick another</button></div>
+  </section>
+
+  <section class="done" id="done" aria-label="Booking confirmed" inert>
+    <div class="pass">
+      <div class="page"><em>Booth confirmed</em><h2 id="pid"></h2><hr>
+        <div class="rows"><p><b>Company</b><em id="pco"></em></p><p><b>Booked by</b><em id="prep"></em></p><p><b>Emailed to</b><em id="pto"></em></p><p class="last"><b>Fair day</b><em>Thursday 21 January 2027, 11AM to 5PM, EA Atrium and Foyer, NUS</em></p></div></div>
+      <div class="spine"><svg id="mini" viewBox="165 130 1851 1120" aria-hidden="true"></svg><div><p>Need to change something? Email <a href="mailto:eceusc@nus.edu.sg">eceusc@nus.edu.sg</a></p><button class="link" id="see">See it in the hall</button><button class="link" data-out>Sign out</button></div></div>
+    </div>
+  </section>
+  <button class="banner show" id="show">Show my booking</button>
+  <div class="toast" id="toast" role="status"></div>
+  <div id="bar"></div>
+</main>
+<section id="usc" hidden></section>
+<footer><img alt="NUS ECE Undergraduate Student Council" src="logo-white.png"><nav><a href="mailto:eceusc@nus.edu.sg">eceusc@nus.edu.sg</a><button class="link" id="uscin">USC login</button></nav></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
