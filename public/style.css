@@ -27,6 +27,8 @@ b{font-weight:700;letter-spacing:-.035em}
 #stage[data-phase=cover]{background:var(--navy)}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1s}
 .ready #stage canvas{opacity:1}
+/* A still of the hall while the 3D loads, or where a browser has no 3D. */
+#stage[data-phase=cover]::before{content:"";position:absolute;inset:0 0 0 clamp(440px,42vw,600px);background:url(tex/hall.webp) center/cover}
 #stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:#05081f70;opacity:0;transition:opacity .6s}
 #stage[data-phase=cover]::after{opacity:1}
 .flag{position:absolute;left:0;top:0;z-index:1;pointer-events:none;white-space:nowrap;background:var(--orange);color:var(--navy);font-weight:700;font-size:20px;line-height:1;letter-spacing:-.045em;padding:9px 13px 8px;opacity:0;transition:opacity .25s}
@@ -157,6 +159,7 @@ footer a:hover,footer .link:hover{color:var(--orange)}
 
 @media(max-width:760px){
   .toast{bottom:auto;top:12px;transform:translate(-50%,-110px)}
+  #stage[data-phase=cover]::before{inset:0 0 72%}
   .cover{inset:26% 0 0;width:100%;transform:translateY(100%)}.cover>div{margin:0 auto auto;padding:20px var(--m) 24px}.cover em{font-size:20px}.cover h1{font-size:40px;margin:5px 0 14px -2px}
   .field{padding:10px 16px 6px}.field input{height:36px;font-size:19px}.cover .banner{min-height:60px;font-size:21px}.note{margin-top:13px;font-size:16px}.code i{height:52px;font-size:32px}
   .top{padding-top:12px;background:#fff}.head{padding-bottom:8px;align-items:flex-end;gap:12px}.head h1{font-size:29px;white-space:nowrap}.head p{font-size:15px;gap:0 12px;line-height:1.25}.head p b{font-size:16px}.head p span{display:none}.head .link{min-height:24px}
