@@ -6,7 +6,7 @@ import { NAME, allowed, openState } from './rules.js';
 
 const $ = i => document.getElementById(i), stage = $('stage'), root = document.documentElement, rm = matchMedia('(prefers-reduced-motion:reduce)').matches, nap = ms => new Promise(r => setTimeout(r, rm ? 0 : ms));
 const TEAM = { standard: 4, silver: 6, gold: 8 }, USC = 'eceusc@nus.edu.sg';
-const NEAR = [['Café', 1340, 440], ['Block E3A entrance', 750, 157], ['Carpark entrance', 748, 1224], ['Registration', 683, 893], ['Main entrance', 325, 693], ['Stage', 1650, 850]];
+const NEAR = [['Café', 1340, 440], ['Block E3A entrance', 750, 157], ['Carpark entrance', 748, 1224], ['Registration', 683, 893], ['Main entrance', 325, 693], ['Stage', 1625, 850]];
 let st = null, skew = 0, phase = 'cover', sel = null, scene = null, built = '', uscMode = false, holding = null, W = 1, H = 1;
 const now = () => Date.now() + skew, wide = () => W > 760, booth = id => st.layout.find(b => b.id === id);
 
@@ -15,7 +15,7 @@ let tt = 0; const say = s => { const t = $('toast'); t.textContent = s; t.classL
 const panel = (id, on) => { $(id).classList.toggle('on', on); $(id).inert = !on; };
 const setPhase = p => { phase = p; stage.dataset.phase = p; $('cover').inert = p !== 'cover'; $('uscin').hidden = p !== 'cover'; $('show').classList.remove('on'); };
 const flat = on => stage.classList.toggle('flat', on);
-const status = id => { const b = booth(id); if (!b || b.tier === 'usc') return 'usc'; if (id === sel || st.booking?.booth === id) return 'mine'; if (st.taken.includes(id)) return 'off'; if (st.held[id] > now() && st.hold?.booth !== id) return 'held'; return allowed(st.company.tier, b) ? 'free' : 'lock'; };
+const status = id => { if (!st) return 'free'; const b = booth(id); if (!b || b.tier === 'usc') return 'usc'; if (id === sel || st.booking?.booth === id) return 'mine'; if (st.taken.includes(id)) return 'off'; if (st.held[id] > now() && st.hold?.booth !== id) return 'held'; return allowed(st.company.tier, b) ? 'free' : 'lock'; };
 
 /* ---------- Plan ---------- */
 const plan = makePlan($('map'), { onpick: id => id && pick(id) });
@@ -63,17 +63,27 @@ $('f1').noValidate = true; $('f1').onsubmit = e => { e.preventDefault(); send($(
 const cells = () => { const v = $('otp').value; [...$('code').querySelectorAll('i')].forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('c', i === Math.min(5, v.length)); }); $('code').classList.remove('ok'); };
 $('otp').oninput = async () => {
   const o = $('otp'); o.value = o.value.replace(/\D/g, '').slice(0, 6); cells(); if (o.value.length < 6) return; o.disabled = true; $('e2').textContent = '';
-  try { const v = await call('login', { ...who(), code: o.value, as: $('as')?.value }); $('code').classList.add('ok'); await nap(260); enter(v); } catch (e) { $('e2').textContent = e.message; o.value = ''; cells(); } o.disabled = false; if (phase === 'cover' && !st) o.focus();
+  try { const v = await call('login', { ...who(), code: o.value, as: demo ? 'standard' : undefined }); $('code').classList.add('ok'); await nap(260); enter(v); mark(v.role === 'usc' ? 'usc' : 'standard'); } catch (e) { $('e2').textContent = e.message; o.value = ''; cells(); } o.disabled = false; if (phase === 'cover' && !st) o.focus();
 };
-if (demo) { $('n2').innerHTML = 'This is a draft: any six digits work.<br>Sign in as <select id="as" aria-label="Sign in as"><option value="standard">a standard company</option><option value="silver">a Silver sponsor</option><option value="gold">a Gold sponsor</option><option value="soon">a company, before opening</option></select>'; }
+// The test site: a strip at the top to jump between every kind of user.
+if (demo) {
+  document.title = 'Test site, booth selection'; $('n2').textContent = 'Test site: no email is sent. Any six digits work.';
+  $('try').hidden = false; $('try').innerHTML = '<b>Test site, nothing is real.</b><span>Try it as</span>' + [['standard', 'Standard company'], ['silver', 'Silver sponsor'], ['gold', 'Gold sponsor'], ['soon', 'Before opening'], ['usc', 'USC']].map(([k, n]) => `<button data-as="${k}" aria-pressed="false">${n}</button>`).join('') + '<button class="link" data-as="">Start over</button>';
+  let going = false; $('try').onclick = async e => { const k = e.target.dataset.as; if (k === undefined || going) return; going = true; try { if (!k) { await out(); await call('restart', {}); } else { leaveNow(); const v = await call('login', { as: k, name: 'Alex Tan', email: k === 'usc' ? USC : 'alex@company.com' }); enter(v); mark(k); } } catch (x) { say(x.message); } going = false; };
+}
+function mark(k) { if (demo) for (const b of $('try').querySelectorAll('[aria-pressed]')) b.setAttribute('aria-pressed', b.dataset.as === k); }
 
 function enter(v) {
   skew = v.now - Date.now(); if (v.role === 'usc') return openUsc(v); st = v; setLayout(v.layout); step(1);
   if (v.booking) return booked(true); if (v.hold) { pick(v.hold.booth, v.hold); return; } toMap(1500);
 }
-async function openUsc(v) { step(1); setPhase('usc'); if (scene) scene.still = true; stage.hidden = true; $('usc').hidden = false; const m = await import('./usc.js'); m.open($('usc'), v, { out }); }
+let uscClose = null;
+async function openUsc(v) { step(1); setPhase('usc'); if (scene) scene.still = true; stage.hidden = true; $('usc').hidden = false; const m = await import('./usc.js'); uscClose = m.open($('usc'), v, { out }); }
+// Put every screen away, ready for the next person.
+function leaveNow() {
+  uscClose?.(); uscClose = null; scene?.paint(() => 'free'); clearInterval(timer); clearTimeout(passT); if (st?.booking) scene?.unname(st.booking.booth); st = sel = null; uscMode = false; $('usc').hidden = true; $('usc').textContent = ''; stage.hidden = false; $('email').value = ''; $('otp').value = ''; cells(); step(1); panel('card', false); panel('done', false); $('show').classList.remove('on'); }
 async function out() {
-  try { await call('logout', {}); } catch { } clearInterval(timer); clearTimeout(passT); if (st?.booking) scene?.unname(st.booking.booth); st = sel = null; uscMode = false; $('usc').hidden = true; $('usc').textContent = ''; stage.hidden = false; $('email').value = ''; $('otp').value = ''; cells(); step(1); panel('card', false); panel('done', false); flat(false); setPhase('cover'); cover(); if (scene) { scene.still = false; scene.paint(() => 'free'); scene.go('checkin', { ms: 1400 }); scene.crowd(); } focusForm();
+  try { await call('logout', {}); } catch { } leaveNow(); mark(''); flat(false); setPhase('cover'); cover(); if (scene) { scene.still = false; scene.paint(() => 'free'); scene.go('checkin', { ms: 1400 }); scene.crowd(); } focusForm();
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-out]')) out(); });
 

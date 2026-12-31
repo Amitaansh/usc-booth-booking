@@ -1,10 +1,11 @@
 // Block EA, Level 1: floors, cladding, stairs, stage, café, foyer and lecture theatres.
 // Positions come from the floor plan. Heights and finishes are read off photos, so treat them as approximate.
+import { L2, STAGE_STEPS, stage } from './nav.js';
 import * as THREE from 'three';
 import { X, Z, PX, CEIL, SKY } from './engine.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (s => () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 1 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296))(20270121);
-const L2 = 3.9;
+
 
 export async function loadTextures(aniso) {
   const L = new THREE.TextureLoader(), T = {};
@@ -150,7 +151,7 @@ export function buildHall(engine, T) {
   bush(1700, 740, .95, 160, .9); bush(1735, 705, 1, 150, .7); bush(1770, 690, 1.75, 160, .8); bush(1690, 755, .95, 80, .5);
 
   /* ----- Dark timber stage ----- */
-  for (const [o, h] of [[34, .16], [17, .32], [0, .48]]) { const k = o * .7071; block([[1673 - k, 768 - k], [1713, 805], [1799, 890], [1774, 914], [1774, 948], [1526 - k * 1.2 + (o ? 0 : 0), 948], [1526 - k, 914 - k]], h - .16, h, M.dark, true, true); }
+  for (const [o, h] of STAGE_STEPS) block(stage(o), h - .16, h, M.dark, true, true);
 
   /* ----- Spiral stair: 26 treads over 270 degrees, from the west up to a bridge at Level 2 ----- */
   const SC = [X(880), Z(755)], ri = .78, ro = 2.05, NT = 26, H2 = 4.2, a0 = Math.PI, da = 1.5 * Math.PI / NT, at = (a, r, y) => V(SC[0] + Math.cos(a) * r, y, SC[1] + Math.sin(a) * r);

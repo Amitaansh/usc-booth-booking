@@ -1,5 +1,5 @@
-// Talks to the portal's server. In the draft, demo.js stands in for the server.
-export const demo = document.querySelector('meta[name=portal]')?.content === 'demo';
+// Talks to the portal's server. On the test site (/demo) demo.js stands in for the server, so nothing there is real.
+export const demo = document.querySelector('meta[name=portal]')?.content === 'demo' || /^\/demo\/?$/.test(location.pathname);
 const fake = demo ? await import('./demo.js') : null;
 export class Refused extends Error { constructor(m, status) { super(m); this.status = status; } }
 export async function call(action, body) {

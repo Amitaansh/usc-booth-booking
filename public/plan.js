@@ -1,16 +1,17 @@
 // The flat floor plan: plain shapes, no textures. Used by companies to pick and by USC to manage.
+import { stage } from './nav.js';
 const NS = 'http://www.w3.org/2000/svg', el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p?.append(e); return e; };
 export const OUTLINE = 'M181 533H325L414 432L677 167L690 157H812V240L950 378V165H1200V318H1480V440H1877L2000 560V950H1200V1225H950V1010L812 1145V1224H677L414 960L325 858H181Z';
 export const CX = 1067, CY = 690, BOX = [165, 141, 2016, 1241];
 const poly = p => 'M' + p.map(q => q.join(' ')).join('L') + 'Z';
 const flight = (x, y, ux, uy, wx, wy, w, n = 13, t = 10.16) => { let d = ''; for (let i = 0; i <= n; i++) { const a = x + ux * t * i, b = y + uy * t * i; d += `M${a.toFixed(1)} ${b.toFixed(1)}l${(wx * w).toFixed(1)} ${(wy * w).toFixed(1)}`; } return d; };
 const SPIRAL = [...Array(20)].map((_, i) => { const a = Math.PI + i / 19 * 1.5 * Math.PI, c = Math.cos(a), s = Math.sin(a); return `M${(880 + c * 26).toFixed(1)} ${(755 + s * 26).toFixed(1)}L${(880 + c * 66).toFixed(1)} ${(755 + s * 66).toFixed(1)}`; }).join('');
-const NAMES = [['Main\nentrance', 253, 695], ['Block E3A', 751, 190], ['Carpark', 745, 1192], ['Lifts', 1075, 272], ['Lifts', 1075, 1118], ['Café', 1340, 379], ['Spiral stairs', 846, 846], ['Stage', 1690, 885], ['Stairs to Level 2', 1770, 500], ['Registration', 616, 960], ['Registration', 874, 246]];
+const NAMES = [['Main\nentrance', 253, 695], ['Block E3A', 751, 190], ['Carpark', 745, 1192], ['Lifts', 1075, 272], ['Lifts', 1075, 1118], ['Café', 1340, 379], ['Spiral stairs', 846, 846], ['Stage', 1690, 884], ['Stairs to Level 2', 1770, 500], ['Registration', 616, 960], ['Registration', 874, 246]];
 
 export function makePlan(svg, { onpick, grab } = {}) {
   svg.textContent = ''; const g = el('g', {}, svg), under = el('g', {}, g), base = el('g', { class: 'fix' }, g), booths = el('g', {}, g), names = el('g', { class: 'nm', 'aria-hidden': true }, g);
   el('path', { d: OUTLINE, class: 'hall' }, base);
-  el('path', { d: 'M1200 318H1480V440H1200Z' + poly([[1673, 768], [1713, 805], [1799, 890], [1774, 914], [1774, 950], [1526, 950], [1526, 914]]) + poly([[1756, 630], [1820, 694], [1888, 760], [1944, 704], [2000, 760], [2000, 950], [1774, 950], [1774, 914], [1799, 890], [1713, 795], [1652, 737]]), class: 'solid' }, base);
+  el('path', { d: 'M1200 318H1480V440H1200Z' + poly(stage(34).map(([x, y]) => [x, y === 948 ? 950 : y])) + poly([[1756, 630], [1820, 694], [1888, 760], [1944, 704], [2000, 760], [2000, 950], [1774, 950], [1774, 914], [1799, 890], [1713, 795], [1652, 737]]), class: 'solid' }, base);
   el('path', { d: 'M950 440H1200M950 950H1200M325 533V858M1200 440H1480' + flight(1597, 642, .696, -.718, .716, .698, 114.6) + flight(1798, 664, .716, .698, .696, -.718, 70) + SPIRAL, class: 'line' }, base); el('circle', { cx: 880, cy: 755, r: 68, class: 'ring' }, base); el('circle', { cx: 880, cy: 755, r: 26, class: 'ring' }, base);
   let W = 1, H = 1, pad = [0, 0, 0, 0], rot = 0, fitS = 1; const v = { s: 1, x: 0, y: 0 }, P = { v, nodes: {}, layout: [], svg, under };
   const words = NAMES.map(([t, x, y]) => { const e = el('text', { x, y }, names), l = t.split('\n'); l.forEach((k, i) => { el('tspan', { x, dy: i ? '1.12em' : `${-(l.length - 1) * .56}em` }, e).textContent = k; }); return [e, x, y]; });

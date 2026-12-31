@@ -11,7 +11,7 @@ export const server = http.createServer(async (q, s) => {
     for (const m of outbox.splice(0)) if (!process.env.QUIET) console.log(`\nEmail to ${m.to}${m.cc ? `, cc ${m.cc}` : ''}\n${m.subject}`); else server.sent.push(m);
     if (r.cookie) s.setHeader('Set-Cookie', r.cookie); s.writeHead(r.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return s.end(JSON.stringify(r.json));
   }
-  const p = normalize(join(root, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname))); if (!p.startsWith(normalize(root))) { s.writeHead(403); return s.end(); }
+  const p = normalize(join(root, u.pathname === '/' || u.pathname === '/demo' ? 'index.html' : decodeURIComponent(u.pathname))); if (!p.startsWith(normalize(root))) { s.writeHead(403); return s.end(); }
   try { const d = await readFile(p); s.writeHead(200, { 'Content-Type': T[extname(p)] || 'application/octet-stream', 'Content-Security-Policy': CSP }); s.end(d); } catch { s.writeHead(404); s.end(); }
 }); server.sent = [];
 const port = +(process.env.PORT ?? 3000); server.listen(port, '127.0.0.1', () => { if (!process.env.QUIET) console.log(`Portal running at http://localhost:${server.address().port}`); });

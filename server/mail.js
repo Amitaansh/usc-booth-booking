@@ -2,10 +2,16 @@
 export const USC = process.env.USC_EMAIL || 'eceusc@nus.edu.sg';
 export const outbox = []; let tx;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+async function connect() { tx ||= (await import('nodemailer')).default.createTransport({ host: process.env.SMTP_HOST || 'smtp.gmail.com', port: +(process.env.SMTP_PORT || 465), secure: (process.env.SMTP_PORT || '465') === '465', connectionTimeout: 8000, auth: { user: process.env.SMTP_USER, pass: (process.env.SMTP_PASS || '').replace(/\s/g, '') } }); }
 async function send(m) {
   if (!process.env.SMTP_USER) { if (process.env.VERCEL) throw Error('SMTP_USER is not set'); outbox.push(m); return; }
-  tx ||= (await import('nodemailer')).default.createTransport({ host: process.env.SMTP_HOST || 'smtp.gmail.com', port: +(process.env.SMTP_PORT || 465), secure: (process.env.SMTP_PORT || '465') === '465', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
+  await connect();
   await tx.sendMail({ from: { name: 'NUS ECE USC', address: process.env.SMTP_USER }, replyTo: USC, ...m });
+}
+let checked = { at: 0 };
+export async function mailHealth(now) {
+  if (!process.env.SMTP_USER) return 'SMTP_USER is missing'; if (!process.env.SMTP_PASS) return 'SMTP_PASS is missing'; if (now - checked.at < 60000) return checked.r;
+  let r = 'ok'; try { await connect(); await tx.verify(); } catch (e) { r = e.code === 'EAUTH' ? 'The email account refused the password. Use an app password, not the normal one' : `Could not reach the email server (${e.code || 'error'})`; } checked = { at: now, r }; return r;
 }
 const page = inner => `<!doctype html><html><body style="margin:0;background:#ffffff;font-family:Helvetica,Arial,sans-serif;color:#0b1140"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">${inner}<tr><td style="background:#05081f;color:#ffffff;padding:18px 24px;font-size:14px;line-height:1.5">NUS ECE Undergraduate Student Council<br><a href="mailto:${USC}" style="color:#ff8000">${USC}</a></td></tr></table></td></tr></table></body></html>`;
 const title = (s, t) => `<tr><td style="padding:0 0 14px"><div style="font-family:'Times New Roman',Times,serif;font-style:italic;font-size:20px;color:#d7263d">${s}</div><div style="font-size:44px;line-height:1.05;font-weight:bold;letter-spacing:-2px;color:#ff8000">${t}</div></td></tr>`;

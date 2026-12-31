@@ -1,7 +1,7 @@
 // The portal's web API. Each action takes a request and returns what to send back.
 import * as R from '../public/rules.js';
 import { getStore } from './store.js';
-import { sendCode, sendBooking, USC } from './mail.js';
+import { mailHealth, sendCode, sendBooking, USC } from './mail.js';
 import { codeFor, codeHash, emailKey, open, same, seal, setCookie } from './session.js';
 
 const { Stop, mail } = R, no = (m, s) => { throw new Stop(m, s); };
@@ -53,13 +53,21 @@ export const actions = {
 };
 async function company(req, S, now, fn) { let v; await S.update(s => { const me = who(req, now, s); if (me.r === 'usc') no('Sign in with a company email to pick a booth', 403); fn(s, me); s.rev++; v = R.view(s, me.co, now); s.rev--; }); return { json: v }; }
 
-const READ = ['plan', 'live', 'state'];
+// /api/health says what is still missing in the setup, without showing any value.
+async function health(now) {
+  const e = process.env, raw = (e.FIREBASE_SERVICE_ACCOUNT || '').trim(), out = {};
+  if (e.VERCEL && !raw) out.database = 'FIREBASE_SERVICE_ACCOUNT is missing';
+  else { try { await (await getStore()).read(); out.database = 'ok'; } catch (x) { console.error('Health', x); out.database = x instanceof SyntaxError ? 'FIREBASE_SERVICE_ACCOUNT is not the whole JSON key file' : x.code === 5 ? 'Firestore is not turned on in this Firebase project yet' : x.code === 7 ? 'This key may not use Firestore. Turn on the Firestore API or make a new key' : x.code === 16 ? 'Firebase did not accept the key. Make a new one' : `Firestore did not answer (${x.code || x.name})`; } }
+  out.sessions = !e.SESSION_SECRET ? 'SESSION_SECRET is missing' : e.SESSION_SECRET.length < 32 ? 'SESSION_SECRET is shorter than 32 characters' : 'ok'; out.email = await mailHealth(now); return { ready: Object.values(out).every(v => v === 'ok'), ...out };
+}
+const READ = ['plan', 'live', 'state', 'health'];
 export async function handle(action, req) {
   try {
-    if (!Object.hasOwn(actions, action)) no('Not found', 404); const write = !READ.includes(action);
+    if (!Object.hasOwn(actions, action) && action !== 'health') no('Not found', 404); const write = !READ.includes(action);
     if (write && req.method !== 'POST') no('Use POST', 405); if (!write && req.method !== 'GET') no('Use GET', 405);
     if (write && req.origin && new URL(req.origin).host !== req.host) no('Wrong site', 403);
     if (write && (!req.body || typeof req.body !== 'object')) no('Nothing was sent', 400);
+    if (action === 'health') return { status: 200, json: await health(Date.now()) };
     const r = await actions[action](req, await getStore(), Date.now()); r.later &&= r.later.catch(e => console.error('After', action, e)); return { status: 200, ...r };
   } catch (e) { if (e instanceof Stop) return { status: e.status, json: { error: e.message } }; console.error(action, e); return { status: 500, json: { error: 'Something went wrong on our side. Please try again in a moment' } }; }
 }

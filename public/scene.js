@@ -4,12 +4,14 @@ import { Engine, X, Z, PX } from './engine.js';
 import { loadTextures, buildHall } from './hall.js';
 import { Booths, TIER } from './booths.js';
 import { People } from './people.js';
+import { makeNav } from './nav.js';
+import { makeCrowd } from './crowd.js';
 
 const T2 = Math.tan(14 * Math.PI / 180), ease = k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2, rm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export async function makeScene(stage, layout, { bar = () => { } } = {}) {
-  const E = new Engine(stage), P = new People(E), S = { E, P, still: false }; let W = 1, H = 1, phase = 'checkin', bk = null, mapV = null, dayGoal = 0, holdP = 0, inset = 0, stateOf = () => 'free', tw = null, moving = 9, rip = null, tick = 0, last = performance.now();
-  const wide = () => W > 760, V = { x: 0, z: 0, d: 80, p: 1.1, t: -.6, ox: 0, oy: 0, y: 0 };
+  const E = new Engine(stage), P = new People(E), S = { E, P, still: false, V: null }; let W = 1, H = 1, phase = 'checkin', bk = null, mapV = null, dayGoal = 0, holdP = 0, inset = 0, stateOf = () => 'free', tw = null, moving = 9, rip = null, tick = 0, last = performance.now();
+  const wide = () => W > 760, V = S.V = { x: 0, z: 0, d: 80, p: 1.1, t: -.6, ox: 0, oy: 0, y: 0 };
   bar(8); await Promise.all(['700 40px "ICF Heros"', '400 20px "ICF Heros"', 'italic 20px "ICF Serif"'].map(f => document.fonts.load(f))).catch(() => { });
   const T = await loadTextures(Math.min(8, E.r.capabilities.getMaxAnisotropy())), logo = new Image(); logo.src = 'logo-white.png'; await logo.decode().catch(() => { }); bar(50);
   // Room light for reflections and fill, built from the same skylights, strips and timber walls.
@@ -17,9 +19,10 @@ export async function makeScene(stage, layout, { bar = () => { } } = {}) {
     slab(34, .2, 18, 0, -2, 0, bm(0xcbb08a, .55)); slab(34, .2, 18, 0, 8, 0, bm(0xf0ebe2, .85)); slab(34, 10, .2, 0, 3, -9, bm(0xb08a5e, .55)); slab(34, 10, .2, 0, 3, 9, bm(0xb08a5e, .5)); slab(.2, 10, 18, 17, 3, 0, bm(0x7d5a3c, .5)); slab(.2, 10, 18, -17, 3, 0, bm(0xe6eef4, 1.5));
     for (const [x, z] of [[-9, -2], [-2, 1], [5, -2], [10, 3]]) slab(2.4, .1, 2.2, x, 7.8, z, bm(0xffffff, 14)); for (const z of [-5, 5]) slab(22, .06, .18, 0, 7.8, z, bm(0xfff3dd, 16));
     const pm = new THREE.PMREMGenerator(E.r); E.scene.environment = pm.fromScene(env, .02).texture; pm.dispose(); }
-  const HALL = buildHall(E, T), by = id => B.find(b => b.id === id); let BO = new Booths(E, T, logo, layout), B = BO.list; bar(70);
+  const HALL = buildHall(E, T), by = id => B.find(b => b.id === id); let BO = new Booths(E, T, logo, layout), B = BO.list, nav = makeNav(layout); bar(70);
+  const host = { spawn: (k, x, z, yaw, pose) => P.spawn(k, x, z, yaw, pose) }; let CR = makeCrowd(nav, B, host); const empty = () => { P.clear(); CR.clear(); };
   // USC changed the plan: rebuild the booths where they now stand.
-  S.layout = l => { BO.remove(); BO = new Booths(E, T, logo, l); B = BO.list; bk = bk && by(bk.id) || null; moving = 9; };
+  S.layout = l => { BO.remove(); BO = new Booths(E, T, logo, l); B = BO.list; bk = bk && by(bk.id) || null; empty(); nav = makeNav(l); CR = makeCrowd(nav, B, host); moving = 9; };
   const ring = new THREE.Mesh(new THREE.RingGeometry(.965, 1, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(TIER.mine).multiplyScalar(1.6), transparent: true, opacity: 0, depthWrite: false })); ring.rotation.x = -Math.PI / 2; E.scene.add(ring);
   const flag = document.createElement('span'); flag.className = 'flag'; stage.append(flag);
 
@@ -55,7 +58,7 @@ export async function makeScene(stage, layout, { bar = () => { } } = {}) {
     }
     if (act) moving = 3; if (moving > 0) { moving--; BO.sync(); E.shadows = true; live = true; }
     if (rip) { live = true; const k = (now - rip) / 1600; ring.material.opacity = k < 1 ? .85 * (1 - k) : 0; ring.scale.setScalar(.8 + ease(Math.min(1, k * .5)) * 44); if (k >= 1) rip = null; }
-    if (P.ready) { P.show(V.p > .42); if (P.update(dt)) { live = true; if (++tick % [5, 3, 2][E.q] === 0) E.shadows = true; } }
+    if (P.ready) { P.show(V.p > .42); CR.step(dt); if (P.update(dt, nav)) { live = true; if (++tick % [5, 3, 2][E.q] === 0) E.shadows = true; } }
     if (live) E.dirty = 3; if (E.dirty > 0) { place(); HALL.face(E.cam.position, V.p < .3); if (bk && phase !== 'checkin') { q.set(bk.wx, 2.45 + bk.y0, bk.wz).project(E.cam); flag.style.transform = `translate(${((q.x + 1) / 2 * W).toFixed(1)}px,${((1 - q.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; } }
     E.frame(now, live && real < .5 ? real : 0, V.p);
   }
@@ -68,16 +71,12 @@ export async function makeScene(stage, layout, { bar = () => { } } = {}) {
   stage.addEventListener('wheel', e => { if (!look() || tw || ui(e)) return; e.preventDefault(); near(Math.exp(e.deltaY * .0012)); }, { passive: false });
 
   /* ---------- People ---------- */
-  const local = (b, x, z) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw); return [b.wx + x * c + z * s, b.wz - x * s + z * c]; };
-  S.clear = () => P.clear();
-  S.reps = id => { const b = by(id); if (!P.ready || !b) return; P.clear(); const w = b.n > 1 ? 1.25 : 0; P.spawn(8, ...local(b, -.16 - w * .5, -.24), b.yaw + .12, 'idle'); P.spawn(9, ...local(b, 1.0 + w * .5, .12), b.yaw - .35, 'talk'); };
-  S.crowd = () => { if (!P.ready || phase !== 'checkin') return; P.clear(); const at = (x, y) => [X(x), Z(y)], grp = (x, y, ks) => ks.forEach(([k, a, act]) => { const [cx, cz] = at(x, y); P.spawn(k, cx + Math.cos(a) * .62, cz + Math.sin(a) * .62, Math.atan2(-Math.cos(a), -Math.sin(a)), act); });
-    grp(1085, 655, [[0, .3, 'talk'], [1, 2.4, 'listen'], [4, 4.5, 'listen']]); grp(1290, 668, [[3, 1, 'talk'], [2, 3.6, 'listen']]);
-    for (const [k, a, b] of [[5, [1010, 690], [1500, 640]], [6, [1560, 660], [980, 640]], [7, [1420, 672], [1180, 690]]]) { const p = P.spawn(k, ...at(...a), 0, 'idle'); P.go(p, [at(...b), at(...a)], 0, 'idle', true); } };
-  // Name goes up on the banner, a ring runs across the floor and students gather at the table.
+  S.clear = empty; S.nav = nav; Object.defineProperty(S, 'crowdNow', { get: () => CR });
+  S.reps = id => { const b = by(id); if (!P.ready || !b) return; empty(); CR.reps(b); CR.nearby(b); };
+  S.crowd = () => { if (!P.ready || phase !== 'checkin') return; empty(); CR.evening(); };
+  // Name goes up on the banner, a ring runs across the floor and the visitors come over to the table.
   S.celebrate = (id, name, calm) => { const m = by(id); if (!m) return; BO.art(m, name); flag.textContent = name; if (!calm) { m.yv = -4; ring.position.set(m.wx, .03, m.wz); if (!rm) rip = performance.now(); for (const b of B) if (b !== m) { const d = Math.hypot(b.x - m.x, b.y - m.y) / PX; setTimeout(() => { b.yv += 3.4 / (1 + d * .07); moving = 9; }, d * 42); } }
-    if (!P.ready) return; if (!P.all.length || calm) S.reps(id); const F = m.h / PX / 2 + .42, hw = m.w / PX / 2, spots = [[-.75, .1], [.05, 0], [.8, .12], [-1.35, .5], [1.45, .42], [-.3, .72], [.55, .76]];
-    spots.forEach(([x, z], i) => { const s = i % 2 ? 1 : -1, tx = x * (.55 + hw * .42), p = P.spawn(i, ...local(m, s * (7.5 + i * .9), F + .25 + z), m.yaw, 'idle'), tgt = local(m, tx, F + z); p.wait = .15 + i * .22; p.next = [[local(m, tx + s * .9, F + .2 + z), tgt], m.yaw + Math.PI + (-x * .28), i % 3 === 1 ? 'talk' : 'listen']; if (rm || calm) { p.wait = 0; [p.x, p.z] = tgt; p.yaw = p.endYaw = m.yaw + Math.PI; p.root.position.set(p.x, 0, p.z); p.root.rotation.y = p.yaw; if (calm) P.play(p, i % 3 === 1 ? 'talk' : 'listen', 0); } }); };
+    if (!P.ready) return; if (calm || rm || !P.all.length) { empty(); CR.reps(m); CR.gather(m, true); } else CR.gather(m); };
   S.unname = id => { const b = by(id); if (b) BO.art(b); };
 
   E.shadows = true; requestAnimationFrame(frame); let n = 0;

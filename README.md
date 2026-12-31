@@ -4,15 +4,21 @@ Booth selection portal for the NUS ECE Internship & Career Fair 2027 (Thursday 2
 
 Companies sign in with the email on their registration form, pick a booth on the floor plan, and get a confirmation email. USC signs in with eceusc@nus.edu.sg to see who has which booth.
 
+## Links
+
+- **Live portal:** https://usc-booth-booking.vercel.app
+- **Test site:** https://usc-booth-booking.vercel.app/demo. Same portal with sample companies. Nothing is saved or emailed, so share it freely. The strip at the top switches between a Standard company, a Silver sponsor, a Gold sponsor, the view before opening, and the USC page.
+- **Setup check:** https://usc-booth-booking.vercel.app/api/health lists what is still missing.
+
 ## Going live
 
 1. **Firebase.** Create a project at console.firebase.google.com. Open Firestore Database, create it in production mode, location `asia-southeast1` (Singapore). Then Project settings, Service accounts, Generate new private key. Keep that file private.
 2. **Sending account.** On the USC Gmail, turn on 2-Step Verification, then create an app password for this portal.
-3. **Vercel.** Import this repo. Framework preset: Other. Leave the build settings as they are. Add the environment variables from `.env.example`, then deploy. If you add or change a variable later, redeploy.
+3. **Vercel.** Import this repo. Framework preset: Other. Leave the build settings as they are. Add the environment variables from `.env.example`, then deploy. If you add or change a variable later, redeploy. Then open `/api/health` on your site: it should say `"ready":true`, or tell you what is missing.
 4. **First sign-in.** Open the site, click **USC login** in the footer, and enter the code sent to eceusc@nus.edu.sg.
 5. **Load the companies.** Click **Import registrations** and choose the CSV of the registration form responses. Importing again later only adds what is new. Check each tier.
 6. **Check the opening time** at the top of the USC page. It starts as Wednesday 6 January 2027, 10AM Singapore time, with no closing time.
-7. **Do one full test.** Add a company with your own email, set the opening time to now, book a booth, check the email arrives, then release the booth, remove the test company and set the time back.
+7. **Do one full test.** Click **Add company**, call it Test, and enter your own or a colleague's email, set the opening time to now, book a booth as them, check the email arrives, then release the booth, remove the test company and set the time back.
 8. Send companies the link.
 
 ## Rules
@@ -40,7 +46,7 @@ npm test
 
 - `public/` the site. `layout.js` is the starting floor plan, `rules.js` holds every booking rule, `scene.js` and friends are the 3D hall.
 - `api/` and `server/` the backend. All data is one Firestore document, `portal/main`, plus short-lived sign-in codes.
-- `demo/` and `tools/draft.sh` build the clickable draft with sample companies.
+- `public/demo.js` is the pretend server behind the test site. `nav.js` and `crowd.js` move the people in the 3D hall.
 - `public/credits.txt` lists the 3D models, textures and fonts used.
 
 If a laptop struggles with 3D, add `?flat` to the address. Everything still works on the flat plan.
