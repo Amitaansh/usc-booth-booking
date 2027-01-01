@@ -169,7 +169,7 @@ export function buildHall(engine, T) {
     for (let i = 0, n = r === ro ? 15 : 8; i <= n; i++) { const k = i / n, q = at(a0 + k * NT * da, r - (r === ro ? .07 : -.07), hy(k) + .58); bars.push({ p: q.toArray(), r: -(a0 + k * NT * da), s: [.035, .95, .035] }); }
   }
   { const br = [[880, 775], [880, 825], [826, 825], [776, 775]]; block(br, H2 - .3, H2, M.white); rail([880, 775], [776, 775], H2); rail([826, 825], [880, 825], H2); }
-  // Curved bench and planter round the foot of the stair, left open where the plan puts S3 and T8.
+  // Curved bench and planter round the foot of the stair, left open where the plan puts S4 and T8.
   for (const [s, e] of [[1.08, 2.62], [3.86, 5.18]]) for (const [r0, r1, h, m] of [[2.72, 3.14, .44, 'bench'], [2.66, 2.72, .62, 'white'], [2.22, 2.28, .62, 'white']]) { const sh = new THREE.Shape(); sh.absarc(0, 0, r1, s, e, false); sh.absarc(0, 0, r0, e, s, true); const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 40 }); g.rotateX(Math.PI / 2); const o = new THREE.Mesh(g, m === 'bench' ? std({ map: T.clad_c, color: 0xe0bf94, roughness: .6 }) : M.white); o.position.set(SC[0], h, SC[1]); add(o, true, true); }
   for (const [s, e] of [[1.12, 2.58], [3.9, 5.14]]) for (let i = 0; i < 260; i++) { const a = s + rnd() * (e - s), r = 2.32 + rnd() * .3; leafAt([SC[0] + Math.cos(a) * r, .5 + rnd() * .42, SC[1] + Math.sin(a) * r], .2, rnd() * 6.3); }
 

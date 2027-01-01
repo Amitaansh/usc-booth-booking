@@ -1,7 +1,7 @@
 // The test site: a pretend server with made-up companies, running the real booking rules in the browser.
 // It never talks to the real server, saves nothing and sends no email.
 import * as R from './rules.js';
-const seat = [['T4', 3], ['T5', 9], ['T11', 10], ['T18', 11], ['G2', 1], ['S3', 4], ['T24', 12], ['T1', 13], ['T28', 14]], first = ['Alicia', 'Ben', 'Chloe', 'Daniel', 'Elaine', 'Farid', 'Grace', 'Haziq', 'Ivy', 'Jun Wei', 'Kavya', 'Leon'];
+const seat = [['T4', 3], ['T5', 9], ['T11', 10], ['T18', 11], ['G2', 1], ['S3', 4], ['T24', 12], ['T1', 13], ['T26', 14]], first = ['Alicia', 'Ben', 'Chloe', 'Daniel', 'Elaine', 'Farid', 'Grace', 'Haziq', 'Ivy', 'Jun Wei', 'Kavya', 'Leon'];
 let s, me = null, early = false; const tierOf = i => i < 4 ? 'gold' : i < 9 ? 'silver' : 'standard', cid = i => `sample-company-${i + 1}`, ROLE = { standard: 20, silver: 6, gold: 2, soon: 21 };
 function reset() {
   s = R.fresh(); s.opensAt = Date.now() - 3600e3; for (let i = 0; i < 36; i++) s.companies[cid(i)] = { name: `Sample Company ${i + 1}`, tier: tierOf(i), people: [{ name: `${first[i % 12]} (sample)`, email: `rep@sample${i + 1}.com` }] };
@@ -27,5 +27,5 @@ export async function call(a, body = {}) {
   }
   if (a === 'logout') { me = null; return { ok: true }; } need();
   if (a === 'admin') { const { op, ...x } = body; if (op === 'mail') s.bookings[x.id].mailed = true; else if (op !== 'letin') { const c = structuredClone(s), r = R.admin[op](c, x, now); c.rev++; s = c; if (op === 'assign') { s.bookings[x.id].mailed = true; } return { ...R.adminView(s, now), ...(r && typeof r === 'object' ? r : {}) }; } return { ...R.adminView(s, now), ...(op === 'letin' ? { code: '402179' } : {}) }; }
-  const c = structuredClone(s); if (a === 'hold') R.hold(c, me.co, body.booth, now); else if (a === 'release') R.release(c, me.co); else if (a === 'confirm') R.confirm(c, me.co, body.booth, me, now).mailed = true; c.rev++; s = c; return mine();
+  const c = structuredClone(s); if (a === 'hold') R.hold(c, me.co, body.booth, now); else if (a === 'release') R.release(c, me.co, body.booth); else if (a === 'confirm') R.confirm(c, me.co, body.booth, me, now).mailed = true; c.rev++; s = c; return mine();
 }

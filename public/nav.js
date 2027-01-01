@@ -71,7 +71,7 @@ export const lengthOf = p => { let l = 0; for (let i = 1; i < p.length; i++) l +
 // a = { x, z, y, yaw, v, pace, path, done }. Turns like a person, slows into corners and stairs, keeps left and gives way.
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function walk(a, dt, nav, others) {
-  if (!a.path) { a.v = Math.max(0, (a.v || 0) - 3.5 * dt); if (a.face !== undefined) a.yaw += Math.max(-3 * dt, Math.min(3 * dt, wrap(a.face - a.yaw))) * Math.min(1, 2 * Math.abs(wrap(a.face - a.yaw)) + .15); }
+  if (!a.path?.length) { a.path = null; a.v = Math.max(0, (a.v || 0) - 3.5 * dt); if (a.face !== undefined) a.yaw += Math.max(-3 * dt, Math.min(3 * dt, wrap(a.face - a.yaw))) * Math.min(1, 2 * Math.abs(wrap(a.face - a.yaw)) + .15); }
   else {
     let [tx, tz] = a.path[0]; while (a.path.length > 1 && Math.hypot(tx - a.x, tz - a.z) < .22) { a.path.shift(); [tx, tz] = a.path[0]; }
     let dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz), left = d + (a.path.length > 1 ? lengthOf(a.path) : 0), hurry = 1; const stairs = nav.sloped(a.x, a.z);
@@ -83,7 +83,7 @@ export function walk(a, dt, nav, others) {
     const goal = a.pace * hurry * (stairs ? .78 : 1) * Math.max(.0, 1 - Math.abs(err) * .75) * Math.min(1, .3 + left / .8); a.v += Math.max(-3.2 * dt, Math.min(1.9 * dt, goal - (a.v || 0)));
     const step = a.v * dt, ax = Math.sin(a.yaw), az = Math.cos(a.yaw); let nx = a.x + ax * step, nz = a.z + az * step, moved = nav.free(nx, nz) || !nav.free(a.x, a.z);
     if (!moved) for (const t of [.5, -.5, 1, -1, 1.4, -1.4]) { const c = Math.cos(t), s = Math.sin(t), bx = ax * c + az * s, bz = az * c - ax * s; if (nav.free(a.x + bx * step, a.z + bz * step)) { nx = a.x + bx * step * .7; nz = a.z + bz * step * .7; moved = nav.free(nx, nz); if (moved) break; } }
-    if (moved) { a.x = nx; a.z = nz; } a.slow = (a.slow || 0) + (a.v < .12 || !moved ? dt : -a.slow || 0); if (a.slow > 1.1) { a.slow = 0; a.stuck = !a.stuck; a.tries = (a.tries || 0) + 1; if (a.tries > 2) { a.tries = 0; a.path = null; return void a.done?.(a); } const e = a.path.at(-1), p = nav.path([a.x, a.z], e, others.filter(o => o !== a && !o.path).map(o => [o.x, o.z])); if (p) a.path = p.slice(1); }
+    if (moved) { a.x = nx; a.z = nz; } a.slow = (a.slow || 0) + (a.v < .12 || !moved ? dt : -a.slow || 0); if (a.slow > 1.1) { a.slow = 0; a.stuck = !a.stuck; a.tries = (a.tries || 0) + 1; if (a.tries > 2) { a.tries = 0; a.path = null; return void a.done?.(a); } const e = a.path.at(-1), p = nav.path([a.x, a.z], e, others.filter(o => o !== a && !o.path).map(o => [o.x, o.z])); if (p && p.length > 1) a.path = p.slice(1); else if (p) { a.path = null; return void a.done?.(a); } }
     if (a.v > .5) a.tries = 0;
     if (left < .12 || left < .45 && others.some(o => o !== a && !o.path && Math.hypot(o.x - tx, o.z - tz) < .45)) { a.path = null; a.done?.(a); }
   }

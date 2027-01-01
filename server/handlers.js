@@ -39,7 +39,7 @@ export const actions = {
   // Signed-in companies (and USC, for state)
   async state(req, S, now) { const s = await S.read(), me = who(req, now, s); return { json: me.r === 'usc' ? R.adminView(s, now) : { ...R.view(s, me.co, now), person: { name: me.n, email: me.e } } }; },
   async hold(req, S, now) { return company(req, S, now, (s, me) => R.hold(s, me.co, String(req.body.booth), now)); },
-  async release(req, S, now) { return company(req, S, now, (s, me) => R.release(s, me.co)); },
+  async release(req, S, now) { return company(req, S, now, (s, me) => R.release(s, me.co, req.body.booth && String(req.body.booth))); },
   async confirm(req, S, now) { const id = String(req.body.booth), out = await company(req, S, now, (s, me) => R.confirm(s, me.co, id, { name: me.n, email: me.e }, now)); return { ...out, later: mailBooking(S, id) }; },
   // USC page
   async admin(req, S, now) {

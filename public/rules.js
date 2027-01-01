@@ -9,6 +9,9 @@ export const mail = e => String(e || '').trim().toLowerCase();
 const text = (v, n = 120) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 export const fresh = () => ({ rev: 1, opensAt: Date.parse(OPENS), closesAt: null, layout: LAYOUT.map(b => ({ ...b })), companies: {}, bookings: {}, holds: {} });
+// A new plan in layout.js takes over by itself, but never once USC has edited the plan or anyone has booked:
+// booth numbers can change between plans, so that would move companies without telling them.
+export const current = s => { if (!s.edited && !Object.keys(s.bookings).length && JSON.stringify(s.layout.map(b => [b.id, b.x, b.y, b.a, b.f, b.tier, b.w, b.h])) !== JSON.stringify(LAYOUT.map(b => [b.id, b.x, b.y, b.a, b.f, b.tier, b.w, b.h]))) { s.layout = LAYOUT.map(b => ({ ...b })); s.holds = {}; } return s; };
 const booth = (s, id) => s.layout.find(b => b.id === id) || stop(`There is no booth ${text(id, 8)} on the plan`, 404);
 export const byEmail = (s, e) => { e = mail(e); return e && Object.keys(s.companies).find(id => s.companies[id].people.some(p => p.email === e)) || null; };
 export const bookingOf = (s, co) => Object.keys(s.bookings).find(id => s.bookings[id].co === co) || null;
@@ -34,7 +37,7 @@ function check(s, co, id, now) {
   return b;
 }
 export function hold(s, co, id, now) { check(s, co, id, now); tidy(s, now); const mine = s.holds[id]; for (const k in s.holds) if (s.holds[k].co === co && k !== id) delete s.holds[k]; s.holds[id] = mine || { co, until: now + HOLD }; return s.holds[id]; }
-export function release(s, co) { for (const k in s.holds) if (s.holds[k].co === co) delete s.holds[k]; }
+export function release(s, co, id) { for (const k in s.holds) if (s.holds[k].co === co && (!id || k === id)) delete s.holds[k]; }
 export function confirm(s, co, id, who, now) { check(s, co, id, now); release(s, co); delete s.holds[id]; return s.bookings[id] = { co, rep: text(who.name) || 'Company representative', email: mail(who.email), at: now, mailed: null }; }
 
 /* ---------- USC only ---------- */
@@ -65,6 +68,6 @@ export const admin = {
     const next = (Array.isArray(booths) && booths.length && booths.length <= 120 ? booths : stop('The plan is empty', 400)).map(b => { const id = text(b.id, 6).toUpperCase(); if (!/^[A-Z][A-Z0-9]*$/.test(id)) stop(`"${id}" is not a booth number. Use something like T30`, 400); if (seen.has(id)) stop(`There are two booths called ${id}`, 400); seen.add(id); if (!(b.tier in RANK) && b.tier !== 'usc') stop(`Choose a tier for ${id}`, 400);
       return { id, x: num(b.x, 150, 2020), y: num(b.y, 100, 1290), a: num(b.a, -360, 360), f: +b.f < 0 ? -1 : 1, tier: b.tier, w: num(b.w, 40, 300), h: num(b.h, 30, 120) }; });
     for (const id in s.bookings) { const b = next.find(k => k.id === id), c = s.companies[s.bookings[id].co]; if (!b) stop(`${id} belongs to ${c?.name}. Move them before removing or renaming it`); if (b.tier === 'usc') stop(`${id} belongs to ${c?.name}, so it cannot become a counter`); }
-    s.layout = next; for (const id in s.holds) if (!seen.has(id)) delete s.holds[id]; },
+    s.layout = next; s.edited = true; for (const id in s.holds) if (!seen.has(id)) delete s.holds[id]; },
 };
 export const adminView = (s, now) => ({ role: 'usc', now, rev: s.rev, opensAt: s.opensAt, closesAt: s.closesAt, layout: s.layout, companies: s.companies, bookings: s.bookings, holds: live(s, now).held });

@@ -100,7 +100,7 @@ async function pick(id, resume) {
   countdown(resume?.until || now() + 180000); if (resume) return; holding = call('hold', { booth: id }); try { const v = await holding; if (sel === id && phase === 'pick') { st = v; skew = v.now - Date.now(); countdown(v.hold.until); } } catch (e) { if (sel === id && phase === 'pick') lost(e); }
 }
 function countdown(until) { clearInterval(timer); const t = () => { const s = Math.max(0, Math.ceil((until - now()) / 1000)); $('clock').textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; if (!s && !sending) { back(); say('Your 3 minutes ran out, so the booth is free again'); } }; t(); timer = setInterval(t, 250); }
-function back() { clearInterval(timer); if (phase !== 'pick') return; call('release', {}).then(v => { if (phase === 'map') take(v); }).catch(() => { }); delete st.held[sel]; st.hold = null; toMap(); }
+function back() { clearInterval(timer); if (phase !== 'pick') return; call('release', { booth: sel }).then(v => { if (phase === 'map') take(v); }).catch(() => { }); delete st.held[sel]; st.hold = null; toMap(); }
 async function lost(e) { clearInterval(timer); if (e.status === 401) { say(e.message); return out(); } say(e.message); toMap(); await sync(true); }
 $('other').onclick = back; addEventListener('keydown', e => { if (e.key === 'Escape' && phase === 'pick' && !sending) back(); });
 

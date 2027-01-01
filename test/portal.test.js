@@ -9,11 +9,20 @@ const signIn = async (email, name = 'Rep') => { const a = await call('code', { e
 let usc; const adm = (op, a) => call('admin', { op, ...a }, usc);
 const opened = { opensAt: Date.now() - 1000, closesAt: null };
 
-before(async () => { await S.update(s => { for (const k of Object.keys(s)) delete s[k]; }); const { fresh } = await import('../public/rules.js'); await S.update(s => Object.assign(s, fresh())); usc = await signIn('eceusc@nus.edu.sg', ''); });
+before(async () => { const { fresh } = await import('../public/rules.js'); await S.update(s => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, fresh()); }); usc = await signIn('eceusc@nus.edu.sg', ''); });
 
 test('USC signs in with its own inbox and can import companies', async () => {
   const rows = [...Array(36)].map((_, i) => ({ name: `Company ${i + 1}`, person: `Rep ${i + 1}`, email: `Rep${i + 1}@C${i + 1}.com `, tier: i < 4 ? 'gold' : i < 9 ? 'silver' : '' })); rows.push({ ...rows[20], email: 'second@c21.com' });
   const r = await adm('import', { rows }); assert.equal(r.status, 200); assert.equal(r.json.added, 36); assert.equal(r.json.updated, 1); assert.equal(Object.keys(r.json.companies).length, 36); assert.equal(r.json.companies['company-21'].people.length, 2);
+});
+test('the plan matches the PDF and no booths overlap', async () => {
+  const { LAYOUT } = await import('../public/layout.js'), n = t => LAYOUT.filter(b => b.tier === t).length; assert.deepEqual([n('standard'), n('silver'), n('gold'), n('usc')], [27, 5, 4, 4]); assert.equal(new Set(LAYOUT.map(b => b.id)).size, 40);
+  const inside = (b, x, y) => { const r = b.a * Math.PI / 180, dx = x - b.x, dy = y - b.y; return Math.abs(dx * Math.cos(r) + dy * Math.sin(r)) < b.w / 2 && Math.abs(-dx * Math.sin(r) + dy * Math.cos(r)) < b.h / 2; };
+  for (const b of LAYOUT) for (const c of LAYOUT) if (b !== c) for (let u = -1; u <= 1; u += .25) for (let v = -1; v <= 1; v += .5) { const r = b.a * Math.PI / 180, x = u * b.w / 2, y = v * b.h / 2; assert.ok(!inside(c, b.x + x * Math.cos(r) - y * Math.sin(r), b.y + x * Math.sin(r) + y * Math.cos(r)), `${b.id} overlaps ${c.id}`); }
+});
+test('a new plan replaces the old one only while nothing is booked or edited', async () => {
+  const { current, fresh } = await import('../public/rules.js'), old = () => { const s = fresh(); s.layout = s.layout.filter(b => b.id !== 'S5'); s.companies.x = { name: 'X', tier: 'gold', people: [] }; return s; }, has = s => current(s).layout.some(b => b.id === 'S5');
+  const a = old(); assert.ok(has(a)); assert.ok(a.companies.x, 'companies stay'); const b = old(); b.bookings.T1 = { co: 'x' }; assert.ok(!has(b)); const c = old(); c.edited = true; assert.ok(!has(c));
 });
 test('strangers and forged cookies are turned away', async () => {
   assert.equal((await call('code', { email: 'someone@else.com', name: 'X' })).status, 404); assert.equal((await call('state')).status, 401); assert.equal((await call('state', null, usc + 'x')).status, 401);
@@ -45,6 +54,9 @@ test('tiers: gold any, silver not gold, standard only standard, counters never',
   for (const b of ['T2', 'S2', 'G2']) assert.equal((await call('hold', { booth: b }, g)).status, 200); const live = (await call('live')).json; assert.deepEqual(Object.keys(live.held), ['G2'], 'one hold at a time');
   assert.equal((await call('confirm', { booth: 'S1' }, si)).status, 200);
 });
+test('a late release never drops a newer hold', async () => {
+  const c = await signIn('rep2@c2.com'); await call('hold', { booth: 'G3' }, c); await call('hold', { booth: 'G4' }, c); await call('release', { booth: 'G3' }, c); assert.ok((await call('live')).json.held.G4); await call('release', { booth: 'G4' }, c); assert.ok(!(await call('live')).json.held.G4);
+});
 test('holds block others for 3 minutes, then lapse', async () => {
   const a = await signIn('rep32@c32.com'), b = await signIn('rep33@c33.com'); const h = await call('hold', { booth: 'T20' }, a); assert.ok(h.json.hold.until - h.json.now <= 180000); assert.match((await call('confirm', { booth: 'T20' }, b)).json.error, /confirming T20/);
   await S.update(s => { s.holds.T20.until = Date.now() - 1; }); assert.equal((await call('confirm', { booth: 'T20' }, b)).status, 200); assert.equal((await call('confirm', { booth: 'T20' }, a)).status, 409);
@@ -61,5 +73,5 @@ test('USC can move, release, let someone in and edit the plan safely', async () 
 test('every free booth sells out with no double booking', async () => {
   const v = (await call('state', null, usc)).json, who = await Promise.all(Object.entries(v.companies).filter(([id]) => !Object.values(v.bookings).some(b => b.co === id)).map(async ([id, c]) => { const e = c.people[0].email, k = (await adm('letin', { email: e })).json.code; return jar(await call('login', { email: e, name: 'R', code: k })); }));
   await Promise.all(who.map(async c => { for (let n = 0; n < 60; n++) { const s = (await call('state', null, c)).json, f = s.layout.filter(b => b.tier === 'standard' && !s.taken.includes(b.id) && !s.held[b.id]); if (!f.length) return; const r = await call('confirm', { booth: f[Math.random() * f.length | 0].id }, c); if (r.status === 200) return; } }));
-  const e = (await call('state', null, usc)).json, cos = Object.values(e.bookings).map(b => b.co); assert.equal(new Set(cos).size, cos.length); assert.ok(cos.length >= 30, `${cos.length} booked`);
+  const e = (await call('state', null, usc)).json, cos = Object.values(e.bookings).map(b => b.co); assert.equal(new Set(cos).size, cos.length); assert.equal(e.layout.filter(b => b.tier === 'standard' && !e.bookings[b.id]).length, 0, 'every standard booth went');
 });
